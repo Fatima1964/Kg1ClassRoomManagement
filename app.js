@@ -107,7 +107,7 @@ function meadowBee(s,reward){
     (assigned?'data-id="'+esc(s.id)+'"':'data-size="'+s.size+'"')+' aria-label="'+esc(label)+'">'+
     '<span class="flight">'+beeSprite(s)+effect+'</span><span class="bee-name" dir="auto">'+esc(name)+'</span></button>';
 }
-function renderBees(reward){
+function renderBees(reward,flyIn=!el('.hive-meadow')){
   const count=state.students.length, capacity=meadowCapacity();
   const lastStart=Math.floor(Math.max(0,count-1)/capacity)*capacity;
   meadowStart=Math.min(lastStart,Math.max(0,Math.floor(meadowStart/capacity)*capacity));
@@ -121,7 +121,8 @@ function renderBees(reward){
     btn('meadow-next','Next','','button soft',meadowStart===lastStart?'disabled':'')+'</div>':'';
   el('#main').innerHTML=pageHead('Bee buddies',description,btn('add-bee','Add student','plus','button primary'))+
     '<section class="hive-meadow" aria-label="Class bee meadow"><div class="flight-group" style="--columns:'+columns+'">'+
-    bees.map(s=>meadowBee(s,reward)).join('')+'</div></section>'+pager;
+    bees.map(s=>meadowBee(s,reward)).join('')+'</div><hive-flight aria-hidden="true"'+(flyIn&&!reward?' autoplay':'')+'></hive-flight>'+
+    btn('fly','Fly from the hive','bee','button meadow-replay')+'</section>'+pager;
 }
 function beeDetails(id){
   const s=student(id);
@@ -207,14 +208,16 @@ async function act(button){
     const stage=Garden.stages[(state.days[day]||[]).length];
     if(ok&&earned){
       const previous=Garden.stages[state.days[day].length-1];
-      showDialog(stage.text,'<div class="celebrate"><div class="celebrate-art">'+img('flower-'+previous.id,'before-growth')+img('flower-'+stage.id,'after-growth',stage.name)+doodle('growth','autoplay')+'</div><p>Our class completed <strong>'+m.title+'</strong>.</p>'+pill('garden',(state.days[day]||[]).length+' of 3 missions complete','sage-pill')+btn('close','Back to the garden','check','button primary')+'</div>');
+      showDialog(stage.text,'<div class="celebrate"><div class="celebrate-art">'+img('flower-'+previous.id,'before-growth')+img('flower-'+stage.id,'after-growth',stage.name)+doodle('growth','autoplay')+'</div><p>Our class completed <strong>'+m.title+'</strong>.</p>'+pill('garden',(state.days[day]||[]).length+' of 3 missions complete','sage-pill')+btn('replay-growth','Replay growth','garden','button soft replay-growth')+btn('close','Back to the garden','check','button primary')+'</div>');
     }else if(ok)notify('Mission reopened.');
     return;
   }
+  if(action==='fly'){el('hive-flight')?.play?.();return;}
+  if(action==='replay-growth'){el('#dialog ani-doodle')?.play?.('growth');return;}
   if(action==='scene-bee'){beeDetails(id);return;}
   if(action==='meadow-prev'||action==='meadow-next'){
     meadowStart+=(action==='meadow-next'?1:-1)*meadowCapacity();
-    renderBees();el('.meadow-bee')?.focus({preventScroll:true});return;
+    renderBees(null,true);el('.meadow-bee')?.focus({preventScroll:true});return;
   }
   if(action==='add-bee'||action==='edit-bee'){beeForm(action==='edit-bee'?id:null,button.dataset.size);return;}
   if(action==='points'){awardDialog(id);return;}

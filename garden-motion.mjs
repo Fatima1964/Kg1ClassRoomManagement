@@ -1,7 +1,9 @@
 // Garden scenes use AniDoodle's event timeline. Artwork and classroom records stay in the app.
 import { HZ, stateAt, clip, ease, lerp } from './vendor/anidoodle/input.mjs';
 
-const lengths = { trail:150, growth:135, gift:105, points:95, loud:78, calm:85 };
+import './hive-flight.mjs?v=7';
+
+const lengths = { trail:230, growth:225, gift:145, points:165, loud:78, calm:85 };
 const input = { springs:{ grow:{omega:0.11, zeta:0.86, target:d=>d.state==='growth'?1:0} } };
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -25,35 +27,47 @@ function heart(ctx,x,y,size){
   ctx.bezierCurveTo(-2,-.35,-.85,-1.65,0,-.64);ctx.bezierCurveTo(.85,-1.65,2,-.35,0,1);
   ctx.fill();ctx.restore();
 }
-function trail(ctx,u){
-  // One loop in the bee's flight path, traced from the large bee towards the garden.
-  const point=t=>[285-262*t+32*Math.sin(t*Math.PI*3),65+39*Math.sin(t*Math.PI*3)-15*t];
-  const head=ease(u/.74);
-  ctx.globalAlpha=ease(u/.08)*(1-ease((u-.75)/.25));
-  ctx.strokeStyle='#846328';ctx.fillStyle='#fff5ba';ctx.lineWidth=2.3;
-  ctx.setLineDash([4,7]);ctx.lineCap='round';ctx.beginPath();
+function trail(ctx,u,scout){
+  const point=t=>[278-245*t+34*Math.sin(t*Math.PI*2),74+35*Math.sin(t*Math.PI*3)-18*t];
+  const head=ease(u/.89);
+  ctx.globalAlpha=.9;ctx.setLineDash([4,8]);ctx.lineCap='round';ctx.beginPath();
   const steps=Math.ceil(head*90);
   for(let i=0;i<=steps;i++){
     const [x,y]=point(Math.min(head,i/90));if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);
   }
-  ctx.stroke();ctx.setLineDash([]);
-  const [x,y]=point(head);ctx.shadowBlur=5;ctx.shadowColor='#d59a27';star(ctx,x,y,6.5);
+  ctx.strokeStyle='#fff1af';ctx.lineWidth=5;ctx.stroke();
+  ctx.strokeStyle='#90591f';ctx.lineWidth=2.7;ctx.stroke();ctx.setLineDash([]);
+  const [x,y]=point(head);
+  scout.style.left=(x/3)+'%';scout.style.top=(y/1.5)+'%';
+  scout.style.transform='translate(-50%,-50%) rotate('+(Math.sin(head*Math.PI*3)*12)+'deg)';
+}
+
+function wateringCan(ctx,u){
+  ctx.save();ctx.translate(222,33);ctx.rotate(-.12-.5*ease(u/.17)+.52*ease((u-.51)/.18));
+  ctx.globalAlpha=ease(u/.08)*(1-ease((u-.59)/.16));ctx.lineJoin='round';
+  ctx.strokeStyle='#225955';ctx.fillStyle='#78cbb4';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.ellipse(14,-4,9,11,0,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-11,-10);ctx.lineTo(-15,14);ctx.quadraticCurveTo(0,20,15,12);
+  ctx.lineTo(12,-11);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-11,7);ctx.lineTo(-29,-3);ctx.lineTo(-33,0);ctx.lineTo(-13,14);
+  ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(-32,-1,3,7,-.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#ffe5a1';star(ctx,0,2,5);ctx.restore();
 }
 function grow(ctx,u){
-  // Water reaches the roots before the pollen appears.
-  for(let i=0;i<5;i++){
-    const p=(u-i*.045)/.38;
+  wateringCan(ctx,u);
+  for(let i=0;i<8;i++){
+    const p=(u-.10-i*.034)/.25;
     if(p<=0||p>=1)continue;
-    ctx.globalAlpha=Math.sin(p*Math.PI)*.94;
-    ctx.fillStyle='#8bcfdd';ctx.strokeStyle='#528e9c';ctx.lineWidth=.13;
-    drop(ctx,lerp(222+i*4,165+i*3,p),lerp(18,114,p*p),4);
+    ctx.globalAlpha=Math.sin(p*Math.PI);ctx.fillStyle='#71d2e8';ctx.strokeStyle='#286a83';ctx.lineWidth=.22;
+    drop(ctx,lerp(195,154+(i%3-1)*10,p),lerp(47,122,p*p),5+i%3);
   }
-  for(let i=0;i<9;i++){
-    const p=(u-.38-i*.025)/.39;
+  for(let i=0;i<11;i++){
+    const p=(u-.52-(i%3)*.033)/.36;
     if(p<=0||p>=1)continue;
-    const a=Math.PI+(i+1)*Math.PI/10, r=42+24*ease(p);
+    const a=Math.PI+(i+.5)*Math.PI/11, r=35+43*ease(p);
     ctx.globalAlpha=Math.sin(p*Math.PI);
-    ctx.fillStyle=i%2?'#df9b2a':'#fff0a3';star(ctx,150+Math.cos(a)*r,78+Math.sin(a)*r,3.5+2*Math.sin(p*Math.PI));
+    ctx.fillStyle=i%2?'#ed9a21':'#ffe174';ctx.strokeStyle='#9a6328';ctx.lineWidth=1.4;
+    star(ctx,150+Math.cos(a)*r,90+Math.sin(a)*r,5+4*Math.sin(p*Math.PI));ctx.stroke();
   }
 }
 function gift(ctx,u){
@@ -64,17 +78,24 @@ function gift(ctx,u){
     ctx.globalAlpha=Math.sin(p*Math.PI);
     ctx.fillStyle=['#f28d79','#e8a532','#e57671'][i%3];
     const x=150+side*(50+(i%3)*9+rise*15), y=113-72*rise-(i%3)*8;
-    if(i%3===1)star(ctx,x,y,6);else heart(ctx,x,y,4.8+2*p);
+    if(i%3===1)star(ctx,x,y,9);else heart(ctx,x,y,7+3*p);
   }
 }
 function honey(ctx,u,count){
+  const rise=ease(u/.65);
   for(let i=0;i<count;i++){
-    const p=(u-i*.055)/.72;if(p<=0||p>=1)continue;
-    const along=count===1?0:i/(count-1)-.5;
-    const x=150+along*(68+34*ease(p)),y=92-60*ease(p)+15*along*along;
-    ctx.globalAlpha=Math.sin(p*Math.PI);ctx.fillStyle='#f5b62d';ctx.strokeStyle='#ae741d';ctx.lineWidth=.16;
-    drop(ctx,x,y,6.5);
+    const p=(u-i*.04)/.73;if(p<=0||p>=1)continue;
+    const angle=count===1?-Math.PI/4:Math.PI*1.15+i*Math.PI*.70/(count-1);
+    const radius=30+48*ease(p);
+    ctx.globalAlpha=Math.sin(p*Math.PI);ctx.fillStyle='#ffc942';ctx.strokeStyle='#895017';ctx.lineWidth=.19;
+    drop(ctx,150+radius*Math.cos(angle),100+radius*Math.sin(angle),10);
   }
+  ctx.globalAlpha=ease(u/.07)*(1-ease((u-.81)/.19));
+  const y=lerp(73,37,rise);
+  ctx.fillStyle='#ffdc6a';ctx.strokeStyle='#794914';ctx.lineWidth=2.8;
+  ctx.beginPath();ctx.ellipse(150,y,30,18,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#482d12';ctx.font='bold 23px Fredoka, sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('+'+count,150,y+1);
 }
 function quiet(ctx,u,loud){
   for(let i=0;i<2;i++){
@@ -94,6 +115,11 @@ class GardenDoodle extends HTMLElement {
     this.canvas=document.createElement('canvas');
     this.append(this.canvas);
     this.ctx=this.canvas.getContext('2d');
+    if(this.getAttribute('piece')==='trail'){
+      this.scout=document.createElement('img');
+      this.scout.src='assets/bee.webp?v=2';this.scout.alt='';this.scout.className='hero-scout';
+      this.append(this.scout);
+    }
     this.stop=()=>this.finish();
     this.hide=()=>{if(document.hidden)this.finish();};
     this.dialog=this.closest('dialog');
@@ -102,13 +128,14 @@ class GardenDoodle extends HTMLElement {
     motionPreference.addEventListener('change',this.stop);
     if(this.hasAttribute('autoplay'))this.play(this.getAttribute('piece'));
     else if(this.hasAttribute('state'))this.play(this.getAttribute('state'));
+    else if(this.scout)this.play('trail',true);
   }
   disconnectedCallback(){
     this.finish();
     this.dialog?.removeEventListener('close',this.stop);
     document.removeEventListener('visibilitychange',this.hide);
     motionPreference.removeEventListener('change',this.stop);
-    this.canvas?.remove();
+    this.canvas?.remove();this.scout?.remove();
   }
   attributeChangedCallback(name,oldValue,newValue){
     if(this.isConnected && this.ctx && newValue!==oldValue)this.play(newValue);
@@ -122,7 +149,7 @@ class GardenDoodle extends HTMLElement {
     this.container?.style.removeProperty('--reward-scale');
     this.container?.style.removeProperty('--reward-lift');
   }
-  async play(scene){
+  async play(scene,still=false){
     this.finish();
     if(!this.ctx||!lengths[scene]||document.hidden||motionPreference.matches)return;
     const seq=this.sequence;
@@ -140,7 +167,7 @@ class GardenDoodle extends HTMLElement {
       if(start===undefined)start=time;
       const tick=Math.floor((time-start)*HZ/1000);
       const state=stateAt(tick,events,input), frame=clip(state,'state:'+scene,lengths[scene]);
-      if(!frame){this.finish();return;}
+      if(!frame&&scene!=='trail'){this.finish();return;}
       const box=this.getBoundingClientRect();
       if(!box.width||!box.height){this.finish();return;}
       const dpr=Math.min(window.devicePixelRatio||1,2);
@@ -149,23 +176,23 @@ class GardenDoodle extends HTMLElement {
       ctx.clearRect(0,0,width,height);
       const scale=scene==='trail'?width/300:Math.min(width/245,height/158);
       ctx.save();ctx.translate(width/2,height/2);ctx.scale(scale,scene==='trail'?height/150:scale);ctx.translate(-150,-75);
-      const u=frame.u;
-      if(scene==='trail')trail(ctx,u);
+      const u=still||!frame?1:frame.u;
+      if(scene==='trail')trail(ctx,u,this.scout);
       if(scene==='growth'){
-        const reveal=ease((u-.13)/.37);
+        const reveal=ease((u-.28)/.38);
         this.container.style.setProperty('--before-opacity',1-reveal);
         this.container.style.setProperty('--after-opacity',reveal);
-        this.container.style.setProperty('--reward-scale',.79+.21*state.spring.grow+.055*Math.sin(reveal*Math.PI));
+        this.container.style.setProperty('--reward-scale',.44+.56*reveal*state.spring.grow+.12*Math.sin(reveal*Math.PI));
         grow(ctx,u);
       }
       if(scene==='gift'){
-        this.container.style.setProperty('--reward-lift',(-11*Math.sin(Math.PI*ease(u/.75)))+'px');
+        this.container.style.setProperty('--reward-lift',(-21*Math.abs(Math.sin(2*Math.PI*ease(u/.82))))+'px');
         gift(ctx,u);
       }
       if(scene==='points')honey(ctx,u,count);
       if(scene==='calm'||scene==='loud')quiet(ctx,u,scene==='loud');
       ctx.restore();
-      this.frame=requestAnimationFrame(draw);
+      if(frame&&!still)this.frame=requestAnimationFrame(draw);
     };
     this.frame=requestAnimationFrame(draw);
   }

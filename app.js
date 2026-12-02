@@ -81,18 +81,63 @@ function flowerBed(day,done,schoolDay){
   const growthKey=schoolDay||done.length?'<div class="growth-key"><strong>Today’s growth</strong><div class="stages">'+Garden.stages.map((s,i)=>'<span class="stage '+(i<=done.length?'reached':'')+'"><i></i>'+s.name+'</span>').join('')+'</div><p>'+Garden.stages[done.length].text+'</p></div>':'<div class="growth-key"><strong>Next garden day</strong><p>'+dateLabel(Garden.nextSchoolDay(day),{weekday:'long',month:'long',day:'numeric'})+'</p></div>';
   return '<section id="flowers" class="flower-bed" tabindex="-1"><div class="section-head"><div><h2>Our flower bed</h2><p>One mission grows a sprout, two grow a bud, and three open a flower.</p></div>'+pill('flower',blooming+' '+(blooming===1?'bloom':'blooms'),'sage-pill')+'</div><div class="bed-inner"><div class="plot-list">'+plots+'</div>' + growthKey + '</div>'+(pages>1?'<div class="bed-pager">'+btn('bed-prev','Newer','','button soft',bedPage===0?'disabled':'')+'<span>Page '+(bedPage+1)+' of '+pages+'</span>'+btn('bed-next','Older','','button soft',bedPage===pages-1?'disabled':'')+'</div>':'')+'</section>';
 }
-function buddy(s,extra='',effect=''){
+function beeSprite(s){
   const gift=Garden.gifts.find(g=>g.id===s.wearing);
-  return '<div class="buddy-art '+extra+'"><span class="buddy-size size-'+Garden.sizes.indexOf(s.size)+'">'+img('bee','buddy-bee',s.size+' bee')+(gift?img('gift-'+gift.id,'worn worn-'+gift.id,gift.name):'')+'</span>'+effect+'</div>';
+  return '<span class="buddy-size size-'+Garden.sizes.indexOf(s.size)+'">'+img('bee','buddy-bee',s.size+' bee')+(gift?img('gift-'+gift.id,'worn worn-'+gift.id,gift.name):'')+'</span>';
+}
+function buddy(s,extra='',effect=''){
+  return '<div class="buddy-art '+extra+'">'+beeSprite(s)+effect+'</div>';
 }
 function pageHead(title,description,extra=''){
   return '<div class="section-head page-head"><div><h1>'+title+'</h1><p>'+description+'</p></div>'+extra+'</div>';
 }
-function renderBees(reward){
-  const count=state.students.length;
-  const cards=state.students.map((s,i)=>'<article class="bee-card tint-'+i%3+'">'+btn('edit-bee','', 'edit','icon-btn edit-bee','data-id="'+s.id+'" aria-label="Edit '+esc(s.name)+'’s bee"')+buddy(s,'',reward?.id===s.id?doodle('points','autoplay count="'+reward.points+'"'):'')+'<div class="bee-info"><h2>'+esc(s.name)+'</h2><p>'+esc(s.size)+' bee</p>'+pill('honey',s.points+' honey '+(s.points===1?'point':'points'),'honey-pill')+'</div><div class="bee-actions">'+btn('points','Award points','plus','button primary','data-id="'+s.id+'"')+btn('visit-shop','Gifts','gift','button soft','data-id="'+s.id+'"')+'</div></article>').join('');
-  el('#main').innerHTML=pageHead('Bee buddies','Give each student a bee and celebrate kind choices with honey points.',count?btn('add-bee','Add student','plus','button primary'):'')+(count?'<div class="roster-count">'+pill('bee',count+' '+(count===1?'bee buddy':'bee buddies'))+'</div><div class="bee-grid">'+cards+'</div>':'<section class="empty-hive"><div class="empty-bees">'+Garden.sizes.map(size=>buddy({size})).join('')+'</div><h2>Who’s joining the hive?</h2><p>Add your first student and choose a tiny, little, or big bee.</p>'+btn('add-bee','Add a student','plus','button primary')+'</section>');
+const compactMeadow=matchMedia('(max-width: 620px)');
+let meadowStart=0;
+function meadowCapacity(){return compactMeadow.matches?4:8;}
+function showStudentInMeadow(id){
+  const index=state.students.findIndex(s=>s.id===id);
+  if(index>=0)meadowStart=Math.floor(index/meadowCapacity())*meadowCapacity();
 }
+function meadowBee(s,reward){
+  const assigned=Boolean(s.id);
+  const name=assigned?s.name:s.size+' bee';
+  const label=assigned?'Open '+name+'’s bee buddy':'Add a student with a '+s.size.toLowerCase()+' bee';
+  const effect=assigned&&reward?.id===s.id?doodle('points','autoplay count="'+reward.points+'"'):'';
+  return '<button type="button" class="meadow-bee" data-action="'+(assigned?'scene-bee':'add-bee')+'" '+
+    (assigned?'data-id="'+esc(s.id)+'"':'data-size="'+s.size+'"')+' aria-label="'+esc(label)+'">'+
+    '<span class="flight">'+beeSprite(s)+effect+'</span><span class="bee-name" dir="auto">'+esc(name)+'</span></button>';
+}
+function renderBees(reward){
+  const count=state.students.length, capacity=meadowCapacity();
+  const lastStart=Math.floor(Math.max(0,count-1)/capacity)*capacity;
+  meadowStart=Math.min(lastStart,Math.max(0,Math.floor(meadowStart/capacity)*capacity));
+  const bees=count?state.students.slice(meadowStart,meadowStart+capacity):Garden.sizes.map(size=>({size}));
+  const maxColumns=compactMeadow.matches?2:4;
+  const columns=bees.length>maxColumns?Math.ceil(bees.length/2):bees.length;
+  const description=count?'Choose a bee to award honey points or pick a gift.':'Choose a bee size in the meadow to add your first student.';
+  const pager=count>capacity?'<div class="meadow-pager">'+
+    btn('meadow-prev','Previous','','button soft',meadowStart===0?'disabled':'')+
+    '<span role="status">Bees '+(meadowStart+1)+' to '+Math.min(count,meadowStart+capacity)+' of '+count+'</span>'+
+    btn('meadow-next','Next','','button soft',meadowStart===lastStart?'disabled':'')+'</div>':'';
+  el('#main').innerHTML=pageHead('Bee buddies',description,btn('add-bee','Add student','plus','button primary'))+
+    '<section class="hive-meadow" aria-label="Class bee meadow"><div class="flight-group" style="--columns:'+columns+'">'+
+    bees.map(s=>meadowBee(s,reward)).join('')+'</div></section>'+pager;
+}
+function beeDetails(id){
+  const s=student(id);
+  if(!s)return;
+  const gift=Garden.gifts.find(g=>g.id===s.wearing);
+  const target='data-id="'+esc(id)+'"';
+  showDialog(s.name+'’s bee','<div class="scene-detail">'+buddy(s)+'<p>'+s.size+' bee'+(gift?' · '+esc(gift.name):'')+'</p>'+
+    pill('honey',s.points+' honey '+(s.points===1?'point':'points'),'honey-pill')+'</div><div class="scene-actions">'+
+    btn('points','Award points','plus','button primary',target)+btn('visit-shop','Gifts','gift','button soft',target)+
+    btn('edit-bee','Edit student','edit','text-btn',target)+'</div>');
+}
+function focusMeadowBee(id){
+  const target=Array.from(document.querySelectorAll('.meadow-bee')).find(b=>b.dataset.id===id);
+  target?.focus({preventScroll:true});
+}
+compactMeadow.addEventListener('change',()=>{if(active==='bees')renderBees();});
 function renderShop(){
   const s=student(shopBee)||state.students[0];
   if(s) shopBee=s.id;
@@ -133,10 +178,10 @@ function showDialog(title,body){
   dialog.innerHTML='<div class="dialog-head"><h2 id="dialog-title">'+esc(title)+'</h2>'+btn('close','','close','icon-btn','aria-label="Close"')+'</div>'+body;
   if(!dialog.open)dialog.showModal();
 }
-function beeForm(id){
+function beeForm(id,size){
   const s=id?student(id):null;
   if(id&&!s)return;
-  selectedSize=s?.size||Garden.sizes[state.students.length%3];
+  selectedSize=s?.size||(Garden.sizes.includes(size)?size:Garden.sizes[state.students.length%3]);
   showDialog(s?'Edit bee buddy':'Add a bee buddy','<form id="bee-form" data-id="'+(s?.id||'')+'"><label for="bee-name">Student’s name</label><input id="bee-name" name="student" maxlength="45" placeholder="First name" required value="'+esc(s?.name||'')+'" autocomplete="off"><fieldset><legend>Choose a bee size</legend><div class="size-choices">'+Garden.sizes.map(size=>'<label class="size-choice"><input type="radio" name="size" value="'+size+'" '+(size===selectedSize?'checked':'')+'>'+buddy({size})+'<strong>'+size+'</strong></label>').join('')+'</div></fieldset><div class="dialog-actions">'+(s?btn('remove-bee','Remove student','','text-btn danger','data-id="'+s.id+'"'):'')+'<button class="button primary" type="submit">'+(s?'Save changes':'Add student')+'</button></div></form>');
   el('#bee-name').focus();
 }
@@ -166,7 +211,12 @@ async function act(button){
     }else if(ok)notify('Mission reopened.');
     return;
   }
-  if(action==='add-bee'||action==='edit-bee'){beeForm(action==='edit-bee'?id:null);return;}
+  if(action==='scene-bee'){beeDetails(id);return;}
+  if(action==='meadow-prev'||action==='meadow-next'){
+    meadowStart+=(action==='meadow-next'?1:-1)*meadowCapacity();
+    renderBees();el('.meadow-bee')?.focus({preventScroll:true});return;
+  }
+  if(action==='add-bee'||action==='edit-bee'){beeForm(action==='edit-bee'?id:null,button.dataset.size);return;}
   if(action==='points'){awardDialog(id);return;}
   if(action==='award'){
     const n=Number(button.dataset.value);
@@ -174,7 +224,7 @@ async function act(button){
     button.disabled=true;
     const ok=await change(d=>{const s=d.students.find(x=>x.id===id);if(!s)return false;s.points+=n;});
     dialog.close();
-    if(active==='bees')renderBees(ok?{id,points:n}:null);else render();
+    if(active==='bees'){showStudentInMeadow(id);renderBees(ok?{id,points:n}:null);focusMeadowBee(id);}else render();
     if(ok)notify((student(id)?.name||'Your bee')+' earned '+n+' honey '+(n===1?'point!':'points!'));return;
   }
   if(action==='remove-bee'){
@@ -185,7 +235,7 @@ async function act(button){
     await change(d=>{d.students=d.students.filter(x=>x.id!==id);});
     dialog.close();render();return;
   }
-  if(action==='visit-shop'){shopBee=id;location.hash='shop';return;}
+  if(action==='visit-shop'){shopBee=id;showStudentInMeadow(id);if(dialog.open)dialog.close();location.hash='shop';return;}
   if(action==='buy'||action==='wear'){
     const studentId=button.dataset.student;
     button.disabled=true;
@@ -196,6 +246,7 @@ async function act(button){
     });
     renderShop();
     if(ok){
+      showStudentInMeadow(studentId);
       const s=student(studentId),g=Garden.gifts.find(x=>x.id===id);
       showDialog(action==='buy'?'A gift for '+s.name:'Gift changed','<div class="celebrate">'+buddy(s,'happy-buddy',doodle('gift','autoplay'))+'<h3>'+g.name+'</h3><p>'+esc(s.name)+'’s bee is wearing a new gift.</p>'+btn('close','Done','check','button primary')+'</div>');
     }return;
@@ -219,7 +270,7 @@ document.addEventListener('submit',async e=>{
     if(!id)return Garden.addStudent(d,name,size,newId);
     const s=d.students.find(x=>x.id===id);if(!s)return false;s.name=name;s.size=size;return true;
   });
-  if(ok){shopBee=id||newId;dialog.close();render();notify(id?'Bee buddy updated.':name+' has a bee buddy!');}
+  if(ok){shopBee=id||newId;showStudentInMeadow(shopBee);dialog.close();render();if(active==='bees')focusMeadowBee(shopBee);notify(id?'Bee buddy updated.':name+' has a bee buddy!');}
   else form.querySelector('[type=submit]').disabled=false;
 });
 document.addEventListener('input',e=>{if(e.target.id==='bee-name')e.target.setCustomValidity('');});

@@ -221,3 +221,57 @@ ani-doodle canvas{display:block;width:100%;height:100%}
 @media(max-width:780px){.hero ani-doodle{inset:46% 43% 25% 37%}}
 @media(max-width:560px){.hero ani-doodle{inset:58% 40% 12% 7%}}
 @media(prefers-reduced-motion:reduce){ani-doodle{display:none}.before-growth{opacity:0}.after-growth{opacity:1;transform:none}}
+
+.hive-meadow{
+  display:flex;align-items:center;justify-content:flex-end;isolation:isolate;
+  min-height:clamp(390px,39vw,525px);padding:28px 3% 36px 26%;
+  border:1px solid #cbd8ab;border-radius:25px;
+  background:#b9dfa9 url("assets/hive-meadow.webp") left center/cover no-repeat;
+  box-shadow:0 4px 0 #dedfc9;
+}
+.flight-group{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+  width:100%;column-gap:8px;row-gap:clamp(10px,1.8vw,26px);
+}
+.meadow-bee{
+  flex:0 0 calc((100% - (var(--columns) - 1)*8px)/var(--columns));
+  display:flex;align-items:center;flex-direction:column;justify-content:flex-end;
+  min-width:0;border:0;padding:4px 0;background:transparent;border-radius:16px;
+  color:#3e331c;line-height:1.18;
+}
+.meadow-bee:nth-child(even){transform:translateY(8px)}
+.meadow-bee:nth-child(3n){transform:translateY(-5px)}
+.flight{position:relative;display:grid;align-items:end;justify-items:center;width:100%;height:clamp(88px,8.5vw,122px)}
+.flight .buddy-size{
+  max-width:92%;filter:drop-shadow(0 3px 3px #55381036);
+  animation:meadow-hover 2.2s ease-in-out 2 alternate;
+}
+.flight .size-0{width:clamp(52px,5.4vw,80px)}
+.flight .size-1{width:clamp(68px,7.2vw,109px)}
+.flight .size-2{width:clamp(84px,9.1vw,135px)}
+.meadow-bee:nth-child(even) .buddy-size{animation-delay:-1.2s}
+.bee-name{
+  display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding:5px 12px;margin-top:5px;border-radius:100px;border:1px solid #ac884e;
+  background:#fffae8;box-shadow:0 2px 3px #44351630;
+  font:550 clamp(.9rem,1.28vw,1.18rem)/1.2 var(--display);
+}
+.meadow-bee:focus-visible{outline:none}
+.meadow-bee:is(:hover,:focus-visible) .bee-name{background:#fff2bd;border-color:#886322}
+.meadow-bee:focus-visible .bee-name{outline:3px solid #215db0;outline-offset:2px}
+.meadow-pager,.scene-actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.meadow-pager{margin-top:18px;font-weight:800}
+.scene-detail{text-align:center;display:grid;justify-items:center;gap:8px}
+.scene-detail .buddy-art{height:auto;min-height:90px}
+.scene-actions{margin-top:18px}
+.scene-actions .text-btn{flex-basis:100%}
+#dialog-title{min-width:0;overflow-wrap:anywhere}
+@keyframes meadow-hover{to{transform:translateY(-5px) rotate(2deg)}}
+@media(max-width:620px){
+  .hive-meadow{min-height:350px;padding:30px 3% 35px 24%;border-radius:19px;background-position:9% center}
+  .flight{height:87px}
+  .flight-group{row-gap:19px}
+  .flight .size-0{width:49px}.flight .size-1{width:67px}.flight .size-2{width:86px}
+  .bee-name{padding:4px 8px}
+  .meadow-pager{gap:8px;font-size:.9rem}
+}

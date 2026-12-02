@@ -178,20 +178,18 @@ fieldset{border:0;padding:0;margin:15px 0}
 .danger{color:#8e443a;margin-right:auto}.remove{background:#893d34;color:white}
 .celebrate,.award-buddy{text-align:center}
 .celebrate-art{height:163px;display:grid;place-items:center;border-radius:17px;background:#e5eed8;margin-bottom:15px}
-.celebrate-art img{height:95%;width:70%;object-fit:contain;animation:arrive .45s ease-out}
+.celebrate-art img{height:95%;width:70%;object-fit:contain;grid-area:1/1}
 .celebrate p{margin:9px 0}
 .celebrate .button{display:flex;margin:17px auto 0}
 .celebrate h3,.award-buddy h3{font-size:1.6rem}
 .award-buddy{margin-bottom:14px}
 .award-buddy .buddy-art{height:116px}.award-buddy .pill{margin-top:7px}
 .point-options{margin-top:12px}.point-options button{flex:1;padding:10px 5px}
-.happy-buddy{animation:happy .55s ease-in-out 2}
+.happy-buddy .buddy-size{transform:translateY(var(--reward-lift,0px))}
 #notice,#storage-alert{position:fixed;z-index:9;left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:14px;font-weight:800;max-width:calc(100vw - 22px);text-align:center}
 #notice{bottom:20px;background:#284632;color:white;pointer-events:none;opacity:0;transition:opacity .2s}
 #notice.visible{opacity:1}#storage-alert{bottom:0;background:#fce3af;color:#6b411c;width:max-content}
-@keyframes arrive{from{transform:translateY(10px) scale(.8);opacity:0}to{transform:none;opacity:1}}
 @keyframes float{50%{transform:translateY(-5px) rotate(2deg)}}
-@keyframes happy{50%{transform:translateY(-10px) rotate(4deg)}}
 @media(min-width:1450px){.hero{min-height:330px}}
 @media(max-width:1050px){.class-tag{display:none}.top-inner,main,footer{width:calc(100% - 48px)}.mission{padding:16px}.mission-grid,.bee-grid,.gift-grid{gap:13px}}
 @media(max-width:780px){.top-inner{flex-wrap:wrap;justify-content:center;gap:4px;padding:9px 0 7px}.brand img{width:34px;height:34px}.brand{font-size:1.45rem}.top-inner nav{justify-content:center;width:100%}.top-inner,main,footer{width:calc(100% - 32px)}nav a{padding:7px 12px}.hero{min-height:277px}.hero-copy{width:58%;padding:20px 0 22px 4%}.hero-image{background-position:62% center}.hero h1{font-size:3.25rem}.hero-copy p{max-width:250px}.mission-grid{gap:9px}.mission{padding:13px;border-radius:17px}.mission h3{font-size:1.4rem}.mission p{font-size:.94rem}.mission-spot{height:102px}.mission-spot img{height:105px;width:96%}.mission-button{font-size:.87rem;padding:8px 4px;gap:5px}.mission-top>.icon{width:17px;height:17px}.bee-grid,.gift-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.quiet-layout{grid-template-columns:1fr 1fr;gap:12px}.quiet-screen,.quiet-controls{padding:18px}.growth-key{padding:12px}.stages{gap:12px}.flower-bed{padding:17px}}
@@ -211,3 +209,16 @@ fieldset{border:0;padding:0;margin:15px 0}
 .plan-day dt{font-weight:850}.plan-day dd{color:var(--muted);font-size:.94rem}
 .plan-day small{padding:1px 7px;margin-left:3px;background:#dcebd3;border-radius:8px;color:var(--green);font-size:.78rem}
 @media(max-width:650px){.plan-weeks{grid-template-columns:1fr;gap:10px}}
+
+/* AniDoodle adds a transparent drawing layer to the existing 3D artwork. */
+ani-doodle{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none}
+ani-doodle canvas{display:block;width:100%;height:100%}
+.hero ani-doodle{inset:27% 36% 29% 38%;z-index:-1}
+.buddy-art,.celebrate-art,.quiet-pic{position:relative}
+.celebrate-art{overflow:hidden;grid-template:100% / 100%}
+.before-growth{opacity:var(--before-opacity,0)}
+.after-growth{opacity:var(--after-opacity,1);transform-origin:50% 90%;transform:scale(var(--reward-scale,1))}
+.quiet-pic{width:min(100%,265px)}
+@media(max-width:780px){.hero ani-doodle{inset:46% 43% 25% 37%}}
+@media(max-width:560px){.hero ani-doodle{inset:58% 40% 12% 7%}}
+@media(prefers-reduced-motion:reduce){ani-doodle{display:none}.before-growth{opacity:0}.after-growth{opacity:1;transform:none}}

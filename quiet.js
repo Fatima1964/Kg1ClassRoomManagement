@@ -26,6 +26,9 @@ const QuietRoom = (() => {
     meter.setAttribute('aria-valuetext',mode==='live'?(loud?'Above the voice target':'Within the voice target'):'Microphone off');
     const room=document.querySelector('.quiet-screen');
     room?.classList.toggle('loud',loud);
+    const doodle=room?.querySelector('ani-doodle');
+    const cue=mode==='live'?(loud?'loud':'calm'):'off';
+    if(doodle && doodle.getAttribute('state')!==cue)doodle.setAttribute('state',cue);
     const status=document.querySelector('#room-cue');
     const copy=mode==='live'?(loud?'Shh!':'Gentle voices'):mode==='waiting'?'One moment…':'Ready for quiet time?';
     if(status && status.textContent!==copy)status.textContent=copy;

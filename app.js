@@ -7,6 +7,9 @@ try {state=Garden.load();}catch{state=Garden.fresh();el('#storage-alert').hidden
 function today(){return Garden.localDay();}
 function dateLabel(day, options){return new Date(day+'T12:00:00').toLocaleDateString('en-US',options);}
 function img(name,cls='',alt=''){return '<img src="assets/'+name+'.webp?v=2" class="'+cls+'" alt="'+esc(alt)+'" draggable="false">';}
+function doodle(piece,attrs=''){
+  return '<ani-doodle piece="'+piece+'" aria-hidden="true" '+attrs+'></ani-doodle>';
+}
 function notify(msg){const box=el('#notice');box.textContent=msg;box.classList.add('visible');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>box.classList.remove('visible'),2600);}
 function student(id){return state.students.find(s=>s.id===id);}
 async function change(modify){
@@ -40,6 +43,7 @@ function missionPlan(day){
   return '<details class="mission-plan"><summary>'+Icons('calendar',18)+'View all 30 missions</summary><p>Three missions per school day. After Week 2, the class starts Week 1 again.</p><div class="plan-weeks">'+weeks+'</div></details>';
 }
 function renderGarden(){
+  const entering=!el('.hero');
   const day=today(), done=state.days[day]||[];
   const missions=Garden.dayMissions(state,day);
   const schoolDay=missions.length>0;
@@ -56,9 +60,13 @@ function renderGarden(){
       : 'Practice these three classroom rules together.';
   }
   const progress=schoolDay?'<div class="progress-pill" aria-label="'+done.length+' of 3 missions complete"><span class="progress-marks">'+missions.map(m=>'<i class="'+(done.includes(m.id)?'filled':'')+'"></i>').join('')+'</span>'+done.length+' of 3 complete</div>':'';
-  el('#main').innerHTML='<section class="hero"><div class="hero-image"></div><div class="hero-copy">'+pill('sun',dateLabel(day,{weekday:'long',month:'long',day:'numeric'}),'hero-date')+'<h1>Our classroom <br>garden</h1><p>Each class mission helps a flower grow.</p><button type="button" class="button primary" data-action="flowers">'+Icons('garden',19)+'View our flowers</button></div></section>'+
+  el('#main').innerHTML='<section class="hero"><div class="hero-image"></div>'+doodle('trail',entering?'autoplay':'')+'<div class="hero-copy">'+pill('sun',dateLabel(day,{weekday:'long',month:'long',day:'numeric'}),'hero-date')+'<h1>Our classroom <br>garden</h1><p>Each class mission helps a flower grow.</p><button type="button" class="button primary" data-action="flowers">'+Icons('garden',19)+'View our flowers</button></div></section>'+
   '<section class="missions-section" aria-labelledby="missions-title"><div class="section-head"><div><h2 id="missions-title">'+(schoolDay?'Today’s missions':'A garden rest day')+' <span class="heading-rays" aria-hidden="true"><i></i><i></i><i></i></span></h2><p>'+dailyIntro+'</p></div>'+progress+'</div>'+(schoolDay?'<div class="mission-grid">'+cards+'</div>':'')+missionPlan(day)+'</section>'+
   flowerBed(day,done,schoolDay);
+  const flowersButton=el('.hero [data-action="flowers"]');
+  const showTrail=()=>el('.hero ani-doodle')?.play?.('trail');
+  flowersButton.addEventListener('pointerenter',showTrail);
+  flowersButton.addEventListener('focus',showTrail);
 }
 function flowerBed(day,done,schoolDay){
   const all=Object.keys(state.days).filter(d=>d!==day&&state.days[d].length).sort().reverse();
@@ -72,16 +80,16 @@ function flowerBed(day,done,schoolDay){
   const growthKey=schoolDay||done.length?'<div class="growth-key"><strong>Today’s growth</strong><div class="stages">'+Garden.stages.map((s,i)=>'<span class="stage '+(i<=done.length?'reached':'')+'"><i></i>'+s.name+'</span>').join('')+'</div><p>'+Garden.stages[done.length].text+'</p></div>':'<div class="growth-key"><strong>Next garden day</strong><p>'+dateLabel(Garden.nextSchoolDay(day),{weekday:'long',month:'long',day:'numeric'})+'</p></div>';
   return '<section id="flowers" class="flower-bed" tabindex="-1"><div class="section-head"><div><h2>Our flower bed</h2><p>One mission grows a sprout, two grow a bud, and three open a flower.</p></div>'+pill('flower',blooming+' '+(blooming===1?'bloom':'blooms'),'sage-pill')+'</div><div class="bed-inner"><div class="plot-list">'+plots+'</div>' + growthKey + '</div>'+(pages>1?'<div class="bed-pager">'+btn('bed-prev','Newer','','button soft',bedPage===0?'disabled':'')+'<span>Page '+(bedPage+1)+' of '+pages+'</span>'+btn('bed-next','Older','','button soft',bedPage===pages-1?'disabled':'')+'</div>':'')+'</section>';
 }
-function buddy(s,extra=''){
+function buddy(s,extra='',effect=''){
   const gift=Garden.gifts.find(g=>g.id===s.wearing);
-  return '<div class="buddy-art '+extra+'"><span class="buddy-size size-'+Garden.sizes.indexOf(s.size)+'">'+img('bee','buddy-bee',s.size+' bee')+(gift?img('gift-'+gift.id,'worn worn-'+gift.id,gift.name):'')+'</span></div>';
+  return '<div class="buddy-art '+extra+'"><span class="buddy-size size-'+Garden.sizes.indexOf(s.size)+'">'+img('bee','buddy-bee',s.size+' bee')+(gift?img('gift-'+gift.id,'worn worn-'+gift.id,gift.name):'')+'</span>'+effect+'</div>';
 }
 function pageHead(title,description,extra=''){
   return '<div class="section-head page-head"><div><h1>'+title+'</h1><p>'+description+'</p></div>'+extra+'</div>';
 }
-function renderBees(){
+function renderBees(reward){
   const count=state.students.length;
-  const cards=state.students.map((s,i)=>'<article class="bee-card tint-'+i%3+'">'+btn('edit-bee','', 'edit','icon-btn edit-bee','data-id="'+s.id+'" aria-label="Edit '+esc(s.name)+'’s bee"')+buddy(s)+'<div class="bee-info"><h2>'+esc(s.name)+'</h2><p>'+esc(s.size)+' bee</p>'+pill('honey',s.points+' honey '+(s.points===1?'point':'points'),'honey-pill')+'</div><div class="bee-actions">'+btn('points','Award points','plus','button primary','data-id="'+s.id+'"')+btn('visit-shop','Gifts','gift','button soft','data-id="'+s.id+'"')+'</div></article>').join('');
+  const cards=state.students.map((s,i)=>'<article class="bee-card tint-'+i%3+'">'+btn('edit-bee','', 'edit','icon-btn edit-bee','data-id="'+s.id+'" aria-label="Edit '+esc(s.name)+'’s bee"')+buddy(s,'',reward?.id===s.id?doodle('points','autoplay count="'+reward.points+'"'):'')+'<div class="bee-info"><h2>'+esc(s.name)+'</h2><p>'+esc(s.size)+' bee</p>'+pill('honey',s.points+' honey '+(s.points===1?'point':'points'),'honey-pill')+'</div><div class="bee-actions">'+btn('points','Award points','plus','button primary','data-id="'+s.id+'"')+btn('visit-shop','Gifts','gift','button soft','data-id="'+s.id+'"')+'</div></article>').join('');
   el('#main').innerHTML=pageHead('Bee buddies','Give each student a bee and celebrate kind choices with honey points.',count?btn('add-bee','Add student','plus','button primary'):'')+(count?'<div class="roster-count">'+pill('bee',count+' '+(count===1?'bee buddy':'bee buddies'))+'</div><div class="bee-grid">'+cards+'</div>':'<section class="empty-hive"><div class="empty-bees">'+Garden.sizes.map(size=>buddy({size})).join('')+'</div><h2>Who’s joining the hive?</h2><p>Add your first student and choose a tiny, little, or big bee.</p>'+btn('add-bee','Add a student','plus','button primary')+'</section>');
 }
 function renderShop(){
@@ -99,7 +107,7 @@ function renderQuiet(){
   const q=Garden.targets.find(t=>t.id===state.target)||Garden.targets[0];
   const on=QuietRoom.mode==='live', waiting=QuietRoom.mode==='waiting';
   el('#main').innerHTML=pageHead('Quiet Room','Choose a classroom voice level and let your bee listen along.')+
-  '<div class="quiet-layout"><section class="quiet-screen"><div class="quiet-pic">'+img('bee','quiet-bee')+'</div><h2 id="room-cue" aria-live="polite"></h2><p id="room-sub"></p><div class="meter-area"><div class="meter-caption"><span>Room volume</span><span>'+esc(q.name)+' target</span></div><div id="sound-meter" role="meter" aria-label="Relative room volume" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div><div class="meter-caption"><span>Quiet</span><span>Loud</span></div></div></section>'+
+  '<div class="quiet-layout"><section class="quiet-screen"><div class="quiet-pic">'+img('bee','quiet-bee')+doodle('voice')+'</div><h2 id="room-cue" aria-live="polite"></h2><p id="room-sub"></p><div class="meter-area"><div class="meter-caption"><span>Room volume</span><span>'+esc(q.name)+' target</span></div><div id="sound-meter" role="meter" aria-label="Relative room volume" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div><div class="meter-caption"><span>Quiet</span><span>Loud</span></div></div></section>'+
   '<section class="quiet-controls"><h2>Voice level</h2><div class="targets" role="group" aria-label="Voice target">'+Garden.targets.map((t,i)=>'<button type="button" data-action="target" data-id="'+t.id+'" aria-pressed="'+(t.id===q.id)+'"><span class="level-bars l'+i+'"><i></i><i></i><i></i></span>'+t.name+'<span class="radio"></span></button>').join('')+'</div>'+btn(on||waiting?'stop-mic':'start-mic',on?'Stop listening':waiting?'Cancel request':'Start listening',on||waiting?'stop':'mic','button primary')+'<p class="mic-help">The microphone measures live volume. Audio stays on this device and is never recorded.</p>'+(QuietRoom.detail?'<p class="error" role="alert">'+esc(QuietRoom.detail)+'</p>':'')+'</section></div>';
   QuietRoom.paint();
 }
@@ -152,7 +160,8 @@ async function act(button){
     if(dialog.open)dialog.close();renderGarden();
     const stage=Garden.stages[(state.days[day]||[]).length];
     if(ok&&earned){
-      showDialog(stage.text,'<div class="celebrate"><div class="celebrate-art">'+img('flower-'+stage.id,'',stage.name)+'</div><p>Our class completed <strong>'+m.title+'</strong>.</p>'+pill('garden',(state.days[day]||[]).length+' of 3 missions complete','sage-pill')+btn('close','Back to the garden','check','button primary')+'</div>');
+      const previous=Garden.stages[state.days[day].length-1];
+      showDialog(stage.text,'<div class="celebrate"><div class="celebrate-art">'+img('flower-'+previous.id,'before-growth')+img('flower-'+stage.id,'after-growth',stage.name)+doodle('growth','autoplay')+'</div><p>Our class completed <strong>'+m.title+'</strong>.</p>'+pill('garden',(state.days[day]||[]).length+' of 3 missions complete','sage-pill')+btn('close','Back to the garden','check','button primary')+'</div>');
     }else if(ok)notify('Mission reopened.');
     return;
   }
@@ -163,7 +172,9 @@ async function act(button){
     if(![1,3,5].includes(n))return;
     button.disabled=true;
     const ok=await change(d=>{const s=d.students.find(x=>x.id===id);if(!s)return false;s.points+=n;});
-    dialog.close();render();if(ok)notify((student(id)?.name||'Your bee')+' earned '+n+' honey '+(n===1?'point!':'points!'));return;
+    dialog.close();
+    if(active==='bees')renderBees(ok?{id,points:n}:null);else render();
+    if(ok)notify((student(id)?.name||'Your bee')+' earned '+n+' honey '+(n===1?'point!':'points!'));return;
   }
   if(action==='remove-bee'){
     const s=student(id);if(!s)return;
@@ -185,7 +196,7 @@ async function act(button){
     renderShop();
     if(ok){
       const s=student(studentId),g=Garden.gifts.find(x=>x.id===id);
-      showDialog(action==='buy'?'A gift for '+s.name:'Gift changed','<div class="celebrate">'+buddy(s,'happy-buddy')+'<h3>'+g.name+'</h3><p>'+esc(s.name)+'’s bee is wearing a new gift.</p>'+btn('close','Done','check','button primary')+'</div>');
+      showDialog(action==='buy'?'A gift for '+s.name:'Gift changed','<div class="celebrate">'+buddy(s,'happy-buddy',doodle('gift','autoplay'))+'<h3>'+g.name+'</h3><p>'+esc(s.name)+'’s bee is wearing a new gift.</p>'+btn('close','Done','check','button primary')+'</div>');
     }return;
   }
   if(action==='target'){

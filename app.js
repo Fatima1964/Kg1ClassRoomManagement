@@ -75,7 +75,8 @@ function flowerBed(day,done,schoolDay){
   const blooming=Object.values(state.days).filter(d=>d.length===3).length;
   const plots=dates.slice(bedPage*n,(bedPage+1)*n).map(d=>{
     const stage=Garden.stages[(state.days[d]||[]).length];
-    return '<div class="plant"><div class="plant-art">'+img('flower-'+stage.id,'',stage.name)+'</div><strong>'+(d===day?'Today’s flower':dateLabel(d,{month:'short',day:'numeric',year:'numeric'}))+'</strong><span>'+stage.name+'</span></div>';
+    const plantedOn=dateLabel(d,{month:'short',day:'numeric',year:'numeric'});
+    return '<div class="plant" title="'+plantedOn+'">'+img('flower-'+stage.id,'',stage.name+', '+plantedOn)+'</div>';
   }).join('');
   const growthKey=schoolDay||done.length?'<div class="growth-key"><strong>Today’s growth</strong><div class="stages">'+Garden.stages.map((s,i)=>'<span class="stage '+(i<=done.length?'reached':'')+'"><i></i>'+s.name+'</span>').join('')+'</div><p>'+Garden.stages[done.length].text+'</p></div>':'<div class="growth-key"><strong>Next garden day</strong><p>'+dateLabel(Garden.nextSchoolDay(day),{weekday:'long',month:'long',day:'numeric'})+'</p></div>';
   return '<section id="flowers" class="flower-bed" tabindex="-1"><div class="section-head"><div><h2>Our flower bed</h2><p>One mission grows a sprout, two grow a bud, and three open a flower.</p></div>'+pill('flower',blooming+' '+(blooming===1?'bloom':'blooms'),'sage-pill')+'</div><div class="bed-inner"><div class="plot-list">'+plots+'</div>' + growthKey + '</div>'+(pages>1?'<div class="bed-pager">'+btn('bed-prev','Newer','','button soft',bedPage===0?'disabled':'')+'<span>Page '+(bedPage+1)+' of '+pages+'</span>'+btn('bed-next','Older','','button soft',bedPage===pages-1?'disabled':'')+'</div>':'')+'</section>';

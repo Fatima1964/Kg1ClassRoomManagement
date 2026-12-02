@@ -1,11 +1,81 @@
 'use strict';
 const Garden = (() => {
   const key = 'rawafid.kg1.honeybee-garden.v1';
-  const missions = [
-    {id:'listen', title:'Listening ears', words:'We listen when someone speaks.', color:'honey'},
-    {id:'kind', title:'Gentle hands', words:'We take turns and use gentle hands.', color:'rose'},
-    {id:'tidy', title:'Tidy-up team', words:'We put our toys back where they belong.', color:'mint'}
+  const schoolDays = [
+    {name:'Monday', offset:0}, {name:'Tuesday', offset:1}, {name:'Wednesday', offset:2},
+    {name:'Thursday', offset:3}, {name:'Saturday', offset:5}
   ];
+  const mission = (id, title, words) => ({id, title, words});
+  const rotation = [
+    [
+      [
+        mission('listen', 'Listening ears', 'We listen when someone speaks.'),
+        mission('kind', 'Gentle hands', 'We touch our friends gently.'),
+        mission('tidy', 'Tidy-up team', 'We put our toys back where they belong.')
+      ], [
+        mission('walk', 'Walking feet', 'We walk when we are inside.'),
+        mission('hand-up', 'Hands up', 'We raise a hand and wait to speak.'),
+        mission('chair', 'Chairs tucked in', 'We push our chairs in when we stand up.')
+      ], [
+        mission('hello', 'Hello, friends!', 'We wave or say hello when we arrive.'),
+        mission('wash', 'Soapy hands', 'We wash our hands with soap before snack.'),
+        mission('books', 'Books back home', 'We return each book to the shelf.')
+      ], [
+        mission('rug', 'Find your spot', 'We sit on our own spot for circle time.'),
+        mission('please', 'Say thank you', 'We say “thank you” when someone helps us.'),
+        mission('caps', 'Caps on markers', 'We put the cap back when we finish coloring.')
+      ], [
+        mission('line', 'Wait in line', 'We stand behind a friend and wait our turn.'),
+        mission('invite', 'Come play!', 'We invite a friend to join our game.'),
+        mission('bin', 'Paper in the bin', 'We put our paper scraps in the bin.')
+      ]
+    ], [
+      [
+        mission('freeze', 'Freeze at the signal', 'We stop moving when our teacher gives the signal.'),
+        mission('ask', 'Ask before borrowing', 'We ask before taking a friend’s toy.'),
+        mission('bag', 'Bags on hooks', 'We hang our bags on our hooks.')
+      ], [
+        mission('soft-voice', 'Indoor voices', 'We use a soft voice with a friend nearby.'),
+        mission('crayons', 'Helping hands', 'We help a friend pick up dropped crayons.'),
+        mission('tray', 'Carry with two hands', 'We hold our tray with both hands.')
+      ], [
+        mission('space', 'Give friends space', 'We leave room for our friends to move.'),
+        mission('check-in', 'Are you okay?', 'We ask “Are you okay?” when a friend looks sad.'),
+        mission('snack', 'Sit for snack', 'We sit at the table while we eat.')
+      ], [
+        mission('come', 'Come when called', 'We go to our teacher when we hear our name.'),
+        mission('trade', 'Take turns with toys', 'We offer a toy to trade and wait for a yes.'),
+        mission('wipe', 'Wipe our table', 'We use a cloth to wipe up a small spill.')
+      ], [
+        mission('door', 'Wait at the door', 'We wait at the door until our teacher says to go.'),
+        mission('breathe', 'Take a calm breath', 'We take a slow breath when we feel upset.'),
+        mission('dough', 'Playdough lids', 'We close the playdough tub when we finish.')
+      ]
+    ]
+  ];
+  const dayMs = 86400000;
+  const firstMonday = Date.UTC(2026, 10, 30);
+  function slotFor(day) {
+    // Use the local calendar date as a UTC day number so DST cannot shift the rotation.
+    const distance = (Date.parse(day + 'T00:00:00Z') - firstMonday) / dayMs;
+    const slot = ((distance % 14) + 14) % 14;
+    return {week:Math.floor(slot / 7), index:schoolDays.findIndex(d => d.offset === slot % 7)};
+  }
+  function dayMissions(state, day) {
+    const {week, index} = slotFor(day);
+    if (index < 0) return [];
+    if (state.legacyMissionDays.includes(day)) return rotation[0][0];
+    return rotation[week][index];
+  }
+  function nextSchoolDay(day) {
+    let stamp = Date.parse(day + 'T00:00:00Z');
+    let next;
+    do {
+      stamp += dayMs;
+      next = new Date(stamp).toISOString().slice(0, 10);
+    } while (slotFor(next).index < 0);
+    return next;
+  }
   const stages = [
     {id:'seed', name:'Seed', text:'A little seed is ready to grow.'},
     {id:'sprout', name:'Sprout', text:'Our first leaves are here!'},
@@ -19,16 +89,20 @@ const Garden = (() => {
   ];
   const sizes = ['Tiny','Little','Big'];
   const targets = [{id:'quiet',name:'Quiet reading',level:23},{id:'circle',name:'Circle time',level:40},{id:'partners',name:'Partner talk',level:59}];
-  function fresh() {return {days:{}, students:[], target:'quiet'};}
+  function fresh() {return {days:{}, legacyMissionDays:[], students:[], target:'quiet'};}
   function localDay(d = new Date()){
     return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
   }
   function load(){
     const raw=localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fresh();
+    if (!raw) return fresh();
+    const state = JSON.parse(raw);
+    // A flower already started on the original board keeps its original three rules.
+    state.legacyMissionDays ??= Object.keys(state.days).filter(day => state.days[day].length);
+    return state;
   }
   function mark(state, day, id, earned) {
-    if (!missions.some(m=>m.id===id)) return false;
+    if (!dayMissions(state, day).some(m=>m.id===id)) return false;
     const done=state.days[day] || [];
     if(done.includes(id)===earned) return false;
     const result=earned ? [...done,id] : done.filter(m=>m!==id);
@@ -50,5 +124,5 @@ const Garden = (() => {
     state.students.push({id,name:trimmed,size,points:0,gifts:[],wearing:null});
     return true;
   }
-  return {key,missions,stages,gifts,sizes,targets,fresh,localDay,load,mark,purchase,addStudent};
+  return {key,schoolDays,rotation,slotFor,dayMissions,nextSchoolDay,stages,gifts,sizes,targets,fresh,localDay,load,mark,purchase,addStudent};
 })();

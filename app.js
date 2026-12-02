@@ -28,26 +28,49 @@ function renderNav(){
   el('#nav').innerHTML=tabs.map(([id,label,icon])=>'<a href="#'+id+'" '+(id===active?'aria-current="page"':'')+'>'+Icons(icon,19)+'<span>'+label+'</span></a>').join('');
   el('#class-tag').innerHTML=Icons('class',18)+'KG1 classroom';
 }
+function missionPlan(day){
+  const slot=Garden.slotFor(day);
+  const weeks=Garden.rotation.map((week,w)=>{
+    const days=week.map((group,i)=>{
+      const current=w===slot.week && i===slot.index && group===Garden.dayMissions(state,day);
+      return '<div class="plan-day"'+(current?' aria-current="date"':'')+'><dt>'+Garden.schoolDays[i].name+(current?' <small>Today</small>':'')+'</dt><dd>'+group.map(m=>m.title).join(' · ')+'</dd></div>';
+    }).join('');
+    return '<section><h3>Week '+(w+1)+'</h3><dl>'+days+'</dl></section>';
+  }).join('');
+  return '<details class="mission-plan"><summary>'+Icons('calendar',18)+'View all 30 missions</summary><p>Three missions per school day. After Week 2, the class starts Week 1 again.</p><div class="plan-weeks">'+weeks+'</div></details>';
+}
 function renderGarden(){
   const day=today(), done=state.days[day]||[];
-  const cards=Garden.missions.map((m,i)=>{
+  const missions=Garden.dayMissions(state,day);
+  const schoolDay=missions.length>0;
+  const colors=['honey','rose','mint'];
+  const cards=missions.map((m,i)=>{
     const complete=done.includes(m.id);
-    return '<article class="mission '+m.color+(complete?' completed':'')+'"><div class="mission-top"><span class="mission-no">Mission '+(i+1)+'</span>'+Icons(complete?'circleCheck':'garden',22)+'</div><div class="mission-spot">'+img(m.id)+'</div><div class="mission-copy"><h3>'+m.title+'</h3><p>'+m.words+'</p></div>'+btn(complete?'undo-mission':'mission',complete?'Completed':'Mark complete',complete?'circleCheck':'check','mission-button','data-id="'+m.id+'" data-day="'+day+'" aria-label="'+(complete?'Undo ':'Complete ')+m.title+'"')+'</article>';
+    return '<article class="mission '+colors[i]+(complete?' completed':'')+'"><div class="mission-top"><span class="mission-no">Mission '+(i+1)+'</span>'+Icons(complete?'circleCheck':'garden',22)+'</div><div class="mission-spot">'+img(m.id)+'</div><div class="mission-copy"><h3>'+m.title+'</h3><p>'+m.words+'</p></div>'+btn(complete?'undo-mission':'mission',complete?'Completed':'Mark complete',complete?'circleCheck':'check','mission-button','data-id="'+m.id+'" data-day="'+day+'" aria-label="'+(complete?'Undo ':'Complete ')+m.title+'"')+'</article>';
   }).join('');
+  const nextDate=dateLabel(Garden.nextSchoolDay(day),{weekday:'long',month:'short',day:'numeric'});
+  let dailyIntro='Our next three missions arrive on '+nextDate+'.';
+  if(schoolDay){
+    dailyIntro=state.legacyMissionDays.includes(day)
+      ? 'Finish the three missions your class already started today.'
+      : 'Practice these three classroom rules together.';
+  }
+  const progress=schoolDay?'<div class="progress-pill" aria-label="'+done.length+' of 3 missions complete"><span class="progress-marks">'+missions.map(m=>'<i class="'+(done.includes(m.id)?'filled':'')+'"></i>').join('')+'</span>'+done.length+' of 3 complete</div>':'';
   el('#main').innerHTML='<section class="hero"><div class="hero-image"></div><div class="hero-copy">'+pill('sun',dateLabel(day,{weekday:'long',month:'long',day:'numeric'}),'hero-date')+'<h1>Our classroom <br>garden</h1><p>Each class mission helps a flower grow.</p><button type="button" class="button primary" data-action="flowers">'+Icons('garden',19)+'View our flowers</button></div></section>'+
-  '<section class="missions-section" aria-labelledby="missions-title"><div class="section-head"><div><h2 id="missions-title">Today’s missions <span class="heading-rays" aria-hidden="true"><i></i><i></i><i></i></span></h2><p>Practice these three classroom rules together.</p></div><div class="progress-pill" aria-label="'+done.length+' of 3 missions complete"><span class="progress-marks">'+Garden.missions.map(m=>'<i class="'+(done.includes(m.id)?'filled':'')+'"></i>').join('')+'</span>'+done.length+' of 3 complete</div></div><div class="mission-grid">'+cards+'</div></section>'+
-  flowerBed(day,done);
+  '<section class="missions-section" aria-labelledby="missions-title"><div class="section-head"><div><h2 id="missions-title">'+(schoolDay?'Today’s missions':'A garden rest day')+' <span class="heading-rays" aria-hidden="true"><i></i><i></i><i></i></span></h2><p>'+dailyIntro+'</p></div>'+progress+'</div>'+(schoolDay?'<div class="mission-grid">'+cards+'</div>':'')+missionPlan(day)+'</section>'+
+  flowerBed(day,done,schoolDay);
 }
-function flowerBed(day,done){
+function flowerBed(day,done,schoolDay){
   const all=Object.keys(state.days).filter(d=>d!==day&&state.days[d].length).sort().reverse();
-  const dates=[day,...all], n=5, pages=Math.ceil(dates.length/n);
+  const dates=schoolDay||done.length?[day,...all]:all, n=5, pages=Math.ceil(dates.length/n);
   bedPage=Math.max(0,Math.min(bedPage,pages-1));
   const blooming=Object.values(state.days).filter(d=>d.length===3).length;
   const plots=dates.slice(bedPage*n,(bedPage+1)*n).map(d=>{
     const stage=Garden.stages[(state.days[d]||[]).length];
     return '<div class="plant"><div class="plant-art">'+img('flower-'+stage.id,'',stage.name)+'</div><strong>'+(d===day?'Today’s flower':dateLabel(d,{month:'short',day:'numeric',year:'numeric'}))+'</strong><span>'+stage.name+'</span></div>';
   }).join('');
-  return '<section id="flowers" class="flower-bed" tabindex="-1"><div class="section-head"><div><h2>Our flower bed</h2><p>One mission grows a sprout, two grow a bud, and three open a flower.</p></div>'+pill('flower',blooming+' '+(blooming===1?'bloom':'blooms'),'sage-pill')+'</div><div class="bed-inner"><div class="plot-list">'+plots+'</div><div class="growth-key"><strong>Today’s growth</strong><div class="stages">'+Garden.stages.map((s,i)=>'<span class="stage '+(i<=done.length?'reached':'')+'"><i></i>'+s.name+'</span>').join('')+'</div><p>'+Garden.stages[done.length].text+'</p></div></div>'+(pages>1?'<div class="bed-pager">'+btn('bed-prev','Newer','','button soft',bedPage===0?'disabled':'')+'<span>Page '+(bedPage+1)+' of '+pages+'</span>'+btn('bed-next','Older','','button soft',bedPage===pages-1?'disabled':'')+'</div>':'')+'</section>';
+  const growthKey=schoolDay||done.length?'<div class="growth-key"><strong>Today’s growth</strong><div class="stages">'+Garden.stages.map((s,i)=>'<span class="stage '+(i<=done.length?'reached':'')+'"><i></i>'+s.name+'</span>').join('')+'</div><p>'+Garden.stages[done.length].text+'</p></div>':'<div class="growth-key"><strong>Next garden day</strong><p>'+dateLabel(Garden.nextSchoolDay(day),{weekday:'long',month:'long',day:'numeric'})+'</p></div>';
+  return '<section id="flowers" class="flower-bed" tabindex="-1"><div class="section-head"><div><h2>Our flower bed</h2><p>One mission grows a sprout, two grow a bud, and three open a flower.</p></div>'+pill('flower',blooming+' '+(blooming===1?'bloom':'blooms'),'sage-pill')+'</div><div class="bed-inner"><div class="plot-list">'+plots+'</div>' + growthKey + '</div>'+(pages>1?'<div class="bed-pager">'+btn('bed-prev','Newer','','button soft',bedPage===0?'disabled':'')+'<span>Page '+(bedPage+1)+' of '+pages+'</span>'+btn('bed-next','Older','','button soft',bedPage===pages-1?'disabled':'')+'</div>':'')+'</section>';
 }
 function buddy(s,extra=''){
   const gift=Garden.gifts.find(g=>g.id===s.wearing);
@@ -120,7 +143,7 @@ async function act(button){
   if(action==='bed-prev'||action==='bed-next'){bedPage+=action==='bed-prev'?-1:1;renderGarden();el('#flowers').focus();return;}
   if(action==='mission'||action==='undo-mission'||action==='confirm-undo'){
     if(day!==today()){if(dialog.open)dialog.close();render();notify('A new garden day has started.');return;}
-    const m=Garden.missions.find(x=>x.id===id); if(!m)return;
+    const m=Garden.dayMissions(state,day).find(x=>x.id===id); if(!m)return;
     if(action==='undo-mission'){
       showDialog('Undo this mission?','<p>Move today’s flower back one stage and reopen “'+m.title+'”.</p><div class="dialog-actions">'+btn('close','Keep reward','','button soft')+btn('confirm-undo','Undo mission','','button primary','data-id="'+id+'" data-day="'+day+'"')+'</div>');return;
     }

@@ -295,3 +295,23 @@ hive-flight:defined + .meadow-replay{
 .hero ani-doodle{overflow:visible}
 .hero-scout{position:absolute;left:92.7%;top:49.3%;width:clamp(31px,4vw,59px);height:auto;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 3px #694e3352)}
 .celebrate-art:has(ani-doodle[piece="growth"]){height:clamp(179px,26vh,224px);background:radial-gradient(ellipse at 50% 86%,#b8d897,#eaf3db 75%)}
+
+.flower-guide{margin-top:14px;border-top:1px solid var(--line);padding-top:5px}
+.flower-guide summary{
+  display:flex;align-items:center;gap:8px;min-height:44px;width:fit-content;
+  color:var(--green);font-weight:850;cursor:pointer;list-style:none
+}
+.flower-guide summary::-webkit-details-marker{display:none}
+.flower-guide summary::after{
+  content:"";width:7px;height:7px;margin:-4px 3px 0 4px;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)
+}
+.flower-guide[open] summary::after{transform:rotate(225deg);margin-top:4px}
+.flower-guide summary:focus-visible{outline:3px solid #326bbb;outline-offset:2px;border-radius:4px}
+.flower-guide ul{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,92px),1fr));
+  gap:12px 8px;margin:2px 0 4px;padding:12px 6px;list-style:none;
+  background:#f3f6e9;border:1px solid #dce4cf;border-radius:16px
+}
+.flower-guide li{display:grid;align-content:start;justify-items:center;text-align:center;gap:6px;font-weight:800}
+.flower-guide img{height:79px;width:100%;object-fit:contain;object-position:center bottom}

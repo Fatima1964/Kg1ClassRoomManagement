@@ -76,11 +76,30 @@ const Garden = (() => {
     } while (slotFor(next).index < 0);
     return next;
   }
+  const flowers = [
+    {id:'sunflower', name:'Golden sunflower'},
+    {id:'tulip', name:'Red tulip'},
+    {id:'cosmos', name:'Pink cosmos'},
+    {id:'bluebell', name:'Violet bluebell'},
+    {id:'daisy', name:'White daisy'}
+  ];
+  function flowerFor(day){
+    const {index}=slotFor(day);
+    // Older versions also allowed classes to earn a flower on rest days.
+    if(index<0)return flowers.find(f=>f.id==='cosmos');
+    const weeks=Math.floor((Date.parse(day+'T00:00:00Z')-firstMonday)/(7*dayMs));
+    const position=(weeks+index)%flowers.length;
+    return flowers[(position+flowers.length)%flowers.length];
+  }
+  function flowerAsset(flower,stage){
+    if(stage.id==='seed'||flower.id==='cosmos')return 'flower-'+stage.id;
+    return 'flower-'+flower.id+'-'+stage.id;
+  }
   const stages = [
-    {id:'seed', name:'Seed', text:'A little seed is ready to grow.'},
-    {id:'sprout', name:'Sprout', text:'Our first leaves are here!'},
-    {id:'bud', name:'Bud', text:'Our flower has a little bud!'},
-    {id:'bloom', name:'Bloom', text:'Our class grew a flower!'}
+    {id:'seed', name:'Seed', message:name=>'Our '+name+' seed is ready to grow.'},
+    {id:'sprout', name:'Sprout', message:name=>'Our '+name+' has sprouted!'},
+    {id:'bud', name:'Bud', message:name=>'Our '+name+' is budding!'},
+    {id:'bloom', name:'Bloom', message:name=>'Our '+name+' is in bloom!'}
   ];
   const gifts = [
     {id:'bow', name:'Petal bow', cost:3}, {id:'crown', name:'Honey crown', cost:8},
@@ -124,5 +143,5 @@ const Garden = (() => {
     state.students.push({id,name:trimmed,size,points:0,gifts:[],wearing:null});
     return true;
   }
-  return {key,schoolDays,rotation,slotFor,dayMissions,nextSchoolDay,stages,gifts,sizes,targets,fresh,localDay,load,mark,purchase,addStudent};
+  return {key,schoolDays,rotation,slotFor,dayMissions,nextSchoolDay,flowers,flowerFor,flowerAsset,stages,gifts,sizes,targets,fresh,localDay,load,mark,purchase,addStudent};
 })();

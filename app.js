@@ -68,6 +68,14 @@ function renderGarden(){
   flowersButton.addEventListener('pointerenter',showTrail);
   flowersButton.addEventListener('focus',showTrail);
 }
+function flowerGuide(){
+  const specimens=Garden.flowers.map(flower=>'<li>'+img(Garden.flowerAsset(flower,Garden.stages[3]))+
+    '<span>'+flower.name+'</span></li>').join('');
+  const expanded=el('.flower-guide')?.open ?? (Object.keys(state.days).length<2);
+  const open=expanded?' open':'';
+  return '<details class="flower-guide"'+open+'><summary>'+Icons('flower',18)+
+    'Meet the five flowers</summary><ul>'+specimens+'</ul></details>';
+}
 function flowerBed(day,done,schoolDay){
   const all=Object.keys(state.days).filter(d=>d!==day&&state.days[d].length).sort().reverse();
   const dates=schoolDay||done.length?[day,...all]:all, n=5, pages=Math.ceil(dates.length/n);
@@ -75,11 +83,13 @@ function flowerBed(day,done,schoolDay){
   const blooming=Object.values(state.days).filter(d=>d.length===3).length;
   const plots=dates.slice(bedPage*n,(bedPage+1)*n).map(d=>{
     const stage=Garden.stages[(state.days[d]||[]).length];
+    const flower=Garden.flowerFor(d);
     const plantedOn=dateLabel(d,{month:'short',day:'numeric',year:'numeric'});
-    return '<div class="plant" title="'+plantedOn+'">'+img('flower-'+stage.id,'',stage.name+', '+plantedOn)+'</div>';
+    const label=flower.name+', '+stage.name.toLowerCase()+', '+plantedOn;
+    return '<div class="plant" title="'+label+'">'+img(Garden.flowerAsset(flower,stage),'',label)+'</div>';
   }).join('');
-  const growthKey=schoolDay||done.length?'<div class="growth-key"><strong>Today’s growth</strong><div class="stages">'+Garden.stages.map((s,i)=>'<span class="stage '+(i<=done.length?'reached':'')+'"><i></i>'+s.name+'</span>').join('')+'</div><p>'+Garden.stages[done.length].text+'</p></div>':'<div class="growth-key"><strong>Next garden day</strong><p>'+dateLabel(Garden.nextSchoolDay(day),{weekday:'long',month:'long',day:'numeric'})+'</p></div>';
-  return '<section id="flowers" class="flower-bed" tabindex="-1"><div class="section-head"><div><h2>Our flower bed</h2><p>One mission grows a sprout, two grow a bud, and three open a flower.</p></div>'+pill('flower',blooming+' '+(blooming===1?'bloom':'blooms'),'sage-pill')+'</div><div class="bed-inner"><div class="plot-list">'+plots+'</div>' + growthKey + '</div>'+(pages>1?'<div class="bed-pager">'+btn('bed-prev','Newer','','button soft',bedPage===0?'disabled':'')+'<span>Page '+(bedPage+1)+' of '+pages+'</span>'+btn('bed-next','Older','','button soft',bedPage===pages-1?'disabled':'')+'</div>':'')+'</section>';
+  const growthKey=schoolDay||done.length?'<div class="growth-key"><strong>Today’s growth</strong><div class="stages">'+Garden.stages.map((s,i)=>'<span class="stage '+(i<=done.length?'reached':'')+'"><i></i>'+s.name+'</span>').join('')+'</div><p>'+Garden.stages[done.length].message(Garden.flowerFor(day).name.toLowerCase())+'</p></div>':'<div class="growth-key"><strong>Next garden day</strong><p>'+dateLabel(Garden.nextSchoolDay(day),{weekday:'long',month:'long',day:'numeric'})+'</p></div>';
+  return '<section id="flowers" class="flower-bed" tabindex="-1"><div class="section-head"><div><h2>Our flower bed</h2><p>Grow a different flower each school day. Three missions bring it into bloom.</p></div>'+pill('flower',blooming+' '+(blooming===1?'bloom':'blooms'),'sage-pill')+'</div><div class="bed-inner"><div class="plot-list">'+plots+'</div>' + growthKey + '</div>'+(pages>1?'<div class="bed-pager">'+btn('bed-prev','Newer','','button soft',bedPage===0?'disabled':'')+'<span>Page '+(bedPage+1)+' of '+pages+'</span>'+btn('bed-next','Older','','button soft',bedPage===pages-1?'disabled':'')+'</div>':'')+flowerGuide()+'</section>';
 }
 function beeSprite(s){
   const gift=Garden.gifts.find(g=>g.id===s.wearing);
@@ -171,7 +181,11 @@ function route(focus=false){
   const next=tabs.some(t=>t[0]===hash)?hash:'garden';
   if(next!==active){active=next;QuietRoom.stop();if(el('#dialog').open)el('#dialog').close();}
   render();document.title=tabs.find(t=>t[0]===active)[1]+' | Honeybee Garden';
-  if(focus){window.scrollTo(0,0);el('#main').focus({preventScroll:true});}
+  if(hash==='flowers'){
+    const bed=el('#flowers');
+    bed.scrollIntoView({behavior:'instant',block:'start'});
+    if(focus)bed.focus({preventScroll:true});
+  }else if(focus){window.scrollTo(0,0);el('#main').focus({preventScroll:true});}
 }
 QuietRoom.setChange(()=>{if(active==='quiet')renderQuiet();});
 const dialog=el('#dialog');
@@ -207,8 +221,9 @@ async function act(button){
     if(dialog.open)dialog.close();renderGarden();
     const stage=Garden.stages[(state.days[day]||[]).length];
     if(ok&&earned){
+      const flower=Garden.flowerFor(day);
       const previous=Garden.stages[state.days[day].length-1];
-      showDialog(stage.text,'<div class="celebrate"><div class="celebrate-art">'+img('flower-'+previous.id,'before-growth')+img('flower-'+stage.id,'after-growth',stage.name)+doodle('growth','autoplay')+'</div><p>Our class completed <strong>'+m.title+'</strong>.</p>'+pill('garden',(state.days[day]||[]).length+' of 3 missions complete','sage-pill')+btn('replay-growth','Replay growth','garden','button soft replay-growth')+btn('close','Back to the garden','check','button primary')+'</div>');
+      showDialog(stage.message(flower.name.toLowerCase()),'<div class="celebrate"><div class="celebrate-art">'+img(Garden.flowerAsset(flower,previous),'before-growth')+img(Garden.flowerAsset(flower,stage),'after-growth',flower.name+', '+stage.name.toLowerCase())+doodle('growth','autoplay')+'</div><p>Our class completed <strong>'+m.title+'</strong>.</p>'+pill('garden',(state.days[day]||[]).length+' of 3 missions complete','sage-pill')+btn('replay-growth','Replay growth','garden','button soft replay-growth')+btn('close','Back to the garden','check','button primary')+'</div>');
     }else if(ok)notify('Mission reopened.');
     return;
   }

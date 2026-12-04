@@ -118,6 +118,10 @@ const Garden = (() => {
     const state = JSON.parse(raw);
     // A flower already started on the original board keeps its original three rules.
     state.legacyMissionDays ??= Object.keys(state.days).filter(day => state.days[day].length);
+    // The original shop kept all purchases but only displayed the last selection.
+    for (const student of state.students) {
+      if (!Array.isArray(student.wearing)) student.wearing = [...student.gifts];
+    }
     return state;
   }
   function mark(state, day, id, earned) {
@@ -134,14 +138,20 @@ const Garden = (() => {
     if(!student||!gift||student.points<gift.cost||student.gifts.includes(id)) return false;
     student.points-=gift.cost;
     student.gifts.push(id);
-    student.wearing=id;
+    student.wearing.push(id);
+    return true;
+  }
+  function setWorn(student,id,wear){
+    if(!student?.gifts.includes(id) || student.wearing.includes(id)===wear) return false;
+    if(wear) student.wearing.push(id);
+    else student.wearing=student.wearing.filter(item=>item!==id);
     return true;
   }
   function addStudent(state,name,size,id){
     const trimmed=name.trim().slice(0,45);
     if(!trimmed || !sizes.includes(size)) return false;
-    state.students.push({id,name:trimmed,size,points:0,gifts:[],wearing:null});
+    state.students.push({id,name:trimmed,size,points:0,gifts:[],wearing:[]});
     return true;
   }
-  return {key,schoolDays,rotation,slotFor,dayMissions,nextSchoolDay,flowers,flowerFor,flowerAsset,stages,gifts,sizes,targets,fresh,localDay,load,mark,purchase,addStudent};
+  return {key,schoolDays,rotation,slotFor,dayMissions,nextSchoolDay,flowers,flowerFor,flowerAsset,stages,gifts,sizes,targets,fresh,localDay,load,mark,purchase,setWorn,addStudent};
 })();

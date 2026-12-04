@@ -110,10 +110,8 @@ main:focus,#flowers:focus{outline:none}
 .gift-layer{position:absolute;inset:0;pointer-events:none}
 .gift-layer img{position:absolute;left:var(--x);top:var(--y);width:var(--width);height:auto;transform:translate(-50%,-50%) rotate(var(--tilt,0deg))}
 .worn-wand{z-index:0;--x:15%;--y:74%;--width:34%;--tilt:-16deg}
-/* Follow the chin so the scarf wraps behind the face and over the body. */
-.worn-scarf{z-index:2;--x:39%;--y:69%;--width:36%;--tilt:-18deg;
-  clip-path:polygon(0 51%,12% 60%,20% 65%,29% 68%,37% 68.5%,45% 66.5%,51% 63.5%,55% 59%,58% 53%,100% 48%,100% 100%,0 100%)}
-.worn-bow{z-index:3;--x:56%;--y:61%;--width:22%;--tilt:-19deg}
+.worn-bow{z-index:6;--x:23%;--y:26%;--width:22%;--tilt:-14deg}
+.buddy-size:has(.worn-hat) .worn-bow{--x:20%;--y:28%;--width:19%}
 .worn-hat{z-index:4;--x:34%;--y:23%;--width:48%;--tilt:13deg}
 .worn-crown{z-index:5;--x:35%;--y:22%;--width:33%;--tilt:7deg}
 .buddy-size:has(.worn-hat) .worn-crown{--x:34%;--y:13%;--width:23%}

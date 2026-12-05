@@ -92,8 +92,12 @@ function flowerBed(day,done,schoolDay){
   return '<section id="flowers" class="flower-bed" tabindex="-1"><div class="section-head"><div><h2>Our flower bed</h2><p>Grow a different flower each school day. Three missions bring it into bloom.</p></div>'+pill('flower',blooming+' '+(blooming===1?'bloom':'blooms'),'sage-pill')+'</div><div class="bed-inner"><div class="plot-list">'+plots+'</div>' + growthKey + '</div>'+(pages>1?'<div class="bed-pager">'+btn('bed-prev','Newer','','button soft',bedPage===0?'disabled':'')+'<span>Page '+(bedPage+1)+' of '+pages+'</span>'+btn('bed-next','Older','','button soft',bedPage===pages-1?'disabled':'')+'</div>':'')+flowerGuide()+'</section>';
 }
 function beeSprite(s){
-  const gift=Garden.gifts.find(g=>g.id===s.wearing);
-  return '<span class="buddy-size size-'+Garden.sizes.indexOf(s.size)+'">'+img('bee','buddy-bee',s.size+' bee')+(gift?img('gift-'+gift.id,'worn worn-'+gift.id,gift.name):'')+'</span>';
+  const worn=Garden.gifts.filter(g=>Garden.isWorn(s,g.id));
+  const beeArt=Garden.isWorn(s,'scarf')?'bee-scarf':'bee';
+  const layers=worn.filter(g=>g.id!=='scarf').map(g=>'<span class="gift-layer worn-'+g.id+'">'+img('gift-'+g.id)+'</span>').join('');
+  const label=s.size+' bee'+(worn.length?' wearing '+worn.map(g=>g.name).join(', '):'');
+  return '<span class="buddy-size size-'+Garden.sizes.indexOf(s.size)+'" role="img" aria-label="'+esc(label)+'">'+
+    img(beeArt,'buddy-bee')+layers+'</span>';
 }
 function buddy(s,extra='',effect=''){
   return '<div class="buddy-art '+extra+'">'+beeSprite(s)+effect+'</div>';
@@ -137,9 +141,9 @@ function renderBees(reward,flyIn=!el('.hive-meadow')){
 function beeDetails(id){
   const s=student(id);
   if(!s)return;
-  const gift=Garden.gifts.find(g=>g.id===s.wearing);
+  const outfit=Garden.gifts.filter(g=>Garden.isWorn(s,g.id)).map(g=>g.name);
   const target='data-id="'+esc(id)+'"';
-  showDialog(s.name+'’s bee','<div class="scene-detail">'+buddy(s)+'<p>'+s.size+' bee'+(gift?' · '+esc(gift.name):'')+'</p>'+
+  showDialog(s.name+'’s bee','<div class="scene-detail">'+buddy(s)+'<p>'+s.size+' bee'+(outfit.length?' · '+outfit.join(', '):'')+'</p>'+
     pill('honey',s.points+' honey '+(s.points===1?'point':'points'),'honey-pill')+'</div><div class="scene-actions">'+
     btn('points','Award points','plus','button primary',target)+btn('visit-shop','Gifts','gift','button soft',target)+
     btn('edit-bee','Edit student','edit','text-btn',target)+'</div>');
@@ -154,10 +158,14 @@ function renderShop(){
   if(s) shopBee=s.id;
   let picker=s?'<div class="shop-controls"><label for="shop-student">Shopping for</label><select id="shop-student">'+state.students.map(x=>'<option value="'+x.id+'" '+(x.id===s.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>'+pill('honey',s.points+' honey points','honey-pill')+'</div>':'<div class="shop-controls"><span>Add a student to start collecting gifts.</span>'+btn('add-bee','Add student','plus','button primary')+'</div>';
   const giftCards=Garden.gifts.map((g,i)=>{
-    const owned=s?.gifts.includes(g.id), wearing=s?.wearing===g.id, poor=s&&s.points<g.cost;
-    const label=wearing?'Wearing':owned?'Wear gift':!s?'Choose a bee':poor?'Need '+(g.cost-s.points)+' more':'Buy gift';
-    return '<article class="gift-card tint-'+i%3+'"><div class="gift-art">'+img('gift-'+g.id,'',g.name)+'</div><h2>'+g.name+'</h2>'+pill('honey',g.cost+' points','honey-pill')+btn(!s?'add-bee':owned?'wear':'buy',label,wearing?'check':owned?'gift':'honey','button '+(owned?'soft':'primary'),'data-id="'+g.id+'" data-student="'+(s?.id||'')+'" '+(wearing||(!owned&&poor)?'disabled':''))+'</article>';
+    const owned=s?.gifts.includes(g.id), wearing=Garden.isWorn(s,g.id), poor=s&&s.points<g.cost;
+    const label=wearing?'Take off':owned?'Put on':!s?'Choose a bee':poor?'Need '+(g.cost-s.points)+' more':'Buy gift';
+    const action=!s?'add-bee':wearing?'take-off':owned?'wear':'buy';
+    const status=owned?pill('check',wearing?'Wearing':'Owned','sage-pill'):pill('honey',g.cost+' points','honey-pill');
+    return '<article class="gift-card tint-'+i%3+'"><div class="gift-art">'+img('gift-'+g.id,'',g.name)+'</div><h2>'+g.name+'</h2>'+status+
+      btn(action,label,owned?'gift':'honey','button '+(owned?'soft':'primary'),'data-id="'+g.id+'" data-student="'+(s?.id||'')+'" aria-label="'+label+' · '+g.name+'" '+(!owned&&poor?'disabled':''))+'</article>';
   }).join('');
+  if(s) picker='<div class="shop-fitting">'+buddy(s)+picker+'</div>';
   el('#main').innerHTML=pageHead('Gift shop','Spend honey points on a gift for your bee.')+picker+'<div class="gift-grid">'+giftCards+'</div>';
 }
 function renderQuiet(){
@@ -197,7 +205,7 @@ function beeForm(id,size){
   const s=id?student(id):null;
   if(id&&!s)return;
   selectedSize=s?.size||(Garden.sizes.includes(size)?size:Garden.sizes[state.students.length%3]);
-  showDialog(s?'Edit bee buddy':'Add a bee buddy','<form id="bee-form" data-id="'+(s?.id||'')+'"><label for="bee-name">Student’s name</label><input id="bee-name" name="student" maxlength="45" placeholder="First name" required value="'+esc(s?.name||'')+'" autocomplete="off"><fieldset><legend>Choose a bee size</legend><div class="size-choices">'+Garden.sizes.map(size=>'<label class="size-choice"><input type="radio" name="size" value="'+size+'" '+(size===selectedSize?'checked':'')+'>'+buddy({size})+'<strong>'+size+'</strong></label>').join('')+'</div></fieldset><div class="dialog-actions">'+(s?btn('remove-bee','Remove student','','text-btn danger','data-id="'+s.id+'"'):'')+'<button class="button primary" type="submit">'+(s?'Save changes':'Add student')+'</button></div></form>');
+  showDialog(s?'Edit bee buddy':'Add a bee buddy','<form id="bee-form" data-id="'+(s?.id||'')+'"><label for="bee-name">Student’s name</label><input id="bee-name" name="student" maxlength="45" placeholder="First name" required value="'+esc(s?.name||'')+'" autocomplete="off"><fieldset><legend>Choose a bee size</legend><div class="size-choices">'+Garden.sizes.map(size=>'<label class="size-choice"><input type="radio" name="size" value="'+size+'" '+(size===selectedSize?'checked':'')+'>'+buddy({...s,size})+'<strong>'+size+'</strong></label>').join('')+'</div></fieldset><div class="dialog-actions">'+(s?btn('remove-bee','Remove student','','text-btn danger','data-id="'+s.id+'"'):'')+'<button class="button primary" type="submit">'+(s?'Save changes':'Add student')+'</button></div></form>');
   el('#bee-name').focus();
 }
 function awardDialog(id){
@@ -254,19 +262,23 @@ async function act(button){
     dialog.close();render();return;
   }
   if(action==='visit-shop'){shopBee=id;showStudentInMeadow(id);if(dialog.open)dialog.close();location.hash='shop';return;}
-  if(action==='buy'||action==='wear'){
+  if(action==='buy'||action==='wear'||action==='take-off'){
     const studentId=button.dataset.student;
     button.disabled=true;
     const ok=await change(d=>{
       const s=d.students.find(x=>x.id===studentId);
       if(action==='buy')return Garden.purchase(s,id);
-      if(!s?.gifts.includes(id))return false;s.wearing=id;return true;
+      return Garden.setWorn(s,id,action==='wear');
     });
     renderShop();
+    if(action!=='buy'){
+      el('.gift-card button[data-id="'+id+'"]')?.focus({preventScroll:true});
+      return;
+    }
     if(ok){
       showStudentInMeadow(studentId);
       const s=student(studentId),g=Garden.gifts.find(x=>x.id===id);
-      showDialog(action==='buy'?'A gift for '+s.name:'Gift changed','<div class="celebrate">'+buddy(s,'happy-buddy',doodle('gift','autoplay'))+'<h3>'+g.name+'</h3><p>'+esc(s.name)+'’s bee is wearing a new gift.</p>'+btn('close','Done','check','button primary')+'</div>');
+      showDialog('A gift for '+s.name,'<div class="celebrate">'+buddy(s,'happy-buddy',doodle('gift','autoplay'))+'<h3>'+g.name+'</h3><p>'+esc(s.name)+'’s bee is wearing a new gift.</p>'+btn('close','Done','check','button primary')+'</div>');
     }return;
   }
   if(action==='target'){

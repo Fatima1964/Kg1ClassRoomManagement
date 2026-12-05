@@ -103,15 +103,19 @@ main:focus,#flowers:focus{outline:none}
 .empty-hive h2{margin-top:18px}
 .empty-hive p{margin:8px auto 18px}
 .buddy-art{display:flex;align-items:center;justify-content:center;height:140px}
-.buddy-size{display:inline-block;position:relative;line-height:0}
-.buddy-bee{width:100%;height:auto}
+.buddy-size{display:inline-block;position:relative;isolation:isolate;aspect-ratio:1;line-height:0}
+.buddy-bee{position:relative;z-index:1;display:block;width:100%;height:auto}
 .size-0{width:67px}.size-1{width:97px}.size-2{width:131px}
-.worn{position:absolute;object-fit:contain;filter:drop-shadow(0 2px 1px #67411326);width:32%;height:auto}
-.worn-bow{left:9%;top:26%;transform:rotate(-14deg)}
-.worn-crown,.worn-hat{width:42%;left:3%;top:17%;transform:rotate(-13deg)}
-.worn-scarf{width:39%;left:19%;top:64%;transform:rotate(-15deg)}
-.worn-wand{left:10%;top:62%;width:31%;transform:rotate(-24deg)}
-.worn-flower{left:14%;top:26%}
+/* Each layer shares the bee artwork's square, including during flight. */
+.gift-layer{position:absolute;inset:0;pointer-events:none}
+.gift-layer img{position:absolute;left:var(--x);top:var(--y);width:var(--width);height:auto;transform:translate(-50%,-50%) rotate(var(--tilt,0deg))}
+.worn-wand{z-index:0;--x:15%;--y:74%;--width:34%;--tilt:-16deg}
+.worn-bow{z-index:6;--x:23%;--y:26%;--width:22%;--tilt:-14deg}
+.buddy-size:has(.worn-hat) .worn-bow{--x:20%;--y:28%;--width:19%}
+.worn-hat{z-index:4;--x:34%;--y:23%;--width:48%;--tilt:13deg}
+.worn-crown{z-index:5;--x:35%;--y:22%;--width:33%;--tilt:7deg}
+.buddy-size:has(.worn-hat) .worn-crown{--x:34%;--y:13%;--width:23%}
+.worn-flower{z-index:6;--x:50%;--y:35%;--width:18%;--tilt:12deg}
 .roster-count{margin-bottom:13px}
 .bee-card,.gift-card{--tint:#fff0c0;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:22px;background:#fffefa;padding:19px;box-shadow:0 3px 0 #e9eadb}
 .tint-1{--tint:#ffdfd4}.tint-2{--tint:#e2eed7}
@@ -124,6 +128,12 @@ main:focus,#flowers:focus{outline:none}
 .bee-actions{flex-wrap:wrap}
 .shop-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
 .shop-controls label{font-weight:850}
+.shop-fitting{display:flex;align-items:center;gap:clamp(12px,3vw,32px);background:#fff6d9;border:1px solid var(--line);border-radius:18px;margin-bottom:20px;padding:10px 18px}
+.shop-fitting .shop-controls{min-width:0;margin:0}
+.shop-fitting .buddy-art{flex:none;height:auto}
+.shop-fitting .buddy-size,.scene-detail .buddy-size,.happy-buddy .buddy-size{width:calc(128px + var(--size-step,0px))}
+.size-1{--size-step:14px}.size-2{--size-step:28px}
+@media(max-width:560px){.shop-fitting{padding:10px;gap:10px}.shop-fitting .buddy-size{width:calc(86px + var(--size-step,0px))}.shop-fitting .shop-controls{flex:1}.shop-fitting #shop-student{width:100%;max-width:100%;min-width:0}}
 select,input:not([type=radio]){border:1px solid #bfcab4;border-radius:10px;background:#fffefa;color:var(--ink);padding:10px 12px;min-height:44px}
 select{appearance:none;padding-right:38px;background:#fffefa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='10'%3E%3Cpath d='m2 2 5.5 5 5.5-5' stroke='%233e5843' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") right 12px center/14px auto no-repeat;max-width:100%}
 .gift-card{display:grid;gap:10px;justify-items:center}

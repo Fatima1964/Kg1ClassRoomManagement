@@ -118,6 +118,16 @@ const Garden = (() => {
     const state = JSON.parse(raw);
     // A flower already started on the original board keeps its original three rules.
     state.legacyMissionDays ??= Object.keys(state.days).filter(day => state.days[day].length);
+    // All purchases are worn unless the child explicitly put a gift away.
+    // The original single selection never represented an intentional removal.
+    for (const student of state.students) {
+      if (!Array.isArray(student.putAwayGifts)) {
+        student.putAwayGifts = Array.isArray(student.wearing)
+          ? student.gifts.filter(id => !student.wearing.includes(id))
+          : [];
+      }
+      delete student.wearing;
+    }
     return state;
   }
   function mark(state, day, id, earned) {
@@ -134,14 +144,22 @@ const Garden = (() => {
     if(!student||!gift||student.points<gift.cost||student.gifts.includes(id)) return false;
     student.points-=gift.cost;
     student.gifts.push(id);
-    student.wearing=id;
+    return true;
+  }
+  function isWorn(student,id){
+    return Boolean(student?.gifts?.includes(id) && !student.putAwayGifts?.includes(id));
+  }
+  function setWorn(student,id,wear){
+    if(!student?.gifts.includes(id) || isWorn(student,id)===wear) return false;
+    if(wear) student.putAwayGifts=student.putAwayGifts.filter(item=>item!==id);
+    else student.putAwayGifts.push(id);
     return true;
   }
   function addStudent(state,name,size,id){
     const trimmed=name.trim().slice(0,45);
     if(!trimmed || !sizes.includes(size)) return false;
-    state.students.push({id,name:trimmed,size,points:0,gifts:[],wearing:null});
+    state.students.push({id,name:trimmed,size,points:0,gifts:[],putAwayGifts:[]});
     return true;
   }
-  return {key,schoolDays,rotation,slotFor,dayMissions,nextSchoolDay,flowers,flowerFor,flowerAsset,stages,gifts,sizes,targets,fresh,localDay,load,mark,purchase,addStudent};
+  return {key,schoolDays,rotation,slotFor,dayMissions,nextSchoolDay,flowers,flowerFor,flowerAsset,stages,gifts,sizes,targets,fresh,localDay,load,mark,purchase,isWorn,setWorn,addStudent};
 })();
